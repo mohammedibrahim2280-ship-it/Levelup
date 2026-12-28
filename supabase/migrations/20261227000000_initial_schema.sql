@@ -223,3 +223,17 @@ create table public.push_subscriptions (
 create index push_subscriptions_user_idx on public.push_subscriptions(user_id);
 alter table public.push_subscriptions enable row level security;
 create policy "push_subscriptions_owner" on public.push_subscriptions for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table public.ai_configurations (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  mode text not null default 'rule' check (mode in ('rule','free','gemini','local')),
+  encrypted_gemini_key text,
+  key_hint text,
+  local_base_url text,
+  local_model text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.ai_configurations enable row level security;
+create policy "ai_configurations_owner" on public.ai_configurations for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

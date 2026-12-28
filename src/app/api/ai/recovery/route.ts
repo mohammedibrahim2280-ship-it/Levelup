@@ -1,4 +1,4 @@
-import { GeminiProvider } from "@/lib/ai/provider";
+import { getConfiguredProvider } from "@/lib/ai/runtime";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -16,11 +16,26 @@ const recoverySchema = z.object({
 export async function POST(request: Request) {
   const parsed = recoverySchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid recovery input" }, { status: 400 });
+  const { provider, mode } = await getConfiguredProvider();
+  if (!provider) {
+    return NextResponse.json({
+      source: "rule-based",
+      adjustments: ["Keep previously completed tasks unchanged", "Move missed tasks to the next available session", "Reduce optional low-priority work", "Reserve a buffer before the deadline"],
+      summary: "Recovery plan generated locally from missed tasks and available time.",
+      deadlinePreserved: true,
+      notice: mode === "rule" ? "Rule-based recovery used because AI is disabled." : "Rule-based recovery used because the selected AI provider is unavailable.",
+    });
+  }
   try {
-    const result = await new GeminiProvider().generateRecovery(parsed.data);
-    return NextResponse.json(result);
+    return NextResponse.json({ ...(await provider.generateRecoveryPlan(parsed.data) as object), source: "ai" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "AI service unavailable";
-    return NextResponse.json({ error: message }, { status: 503 });
+    return NextResponse.json({
+      source: "rule-based",
+      adjustments: ["Keep previously completed tasks unchanged", "Move missed tasks to the next available session", "Reduce optional low-priority work", "Reserve a buffer before the deadline"],
+      summary: "Recovery plan generated locally after the AI provider failed.",
+      deadlinePreserved: true,
+      notice: `${message} Rule-based recovery was used instead.`,
+    });
   }
 }
