@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LevelUp
 
-## Getting Started
+LevelUp is an AI-powered real-life RPG goal platform built with Next.js, TypeScript, Tailwind, Supabase and Gemini.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. `npm install`
+2. Copy `.env.example` to `.env.local`
+3. Configure Supabase and Gemini values
+4. Apply `supabase/migrations/20261227000000_initial_schema.sql`
+5. `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Supabase project.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. Apply the migration with Supabase CLI:
+   `supabase db push`
+4. Never place `SUPABASE_SERVICE_ROLE_KEY` in browser code.
 
-## Learn More
+## Gemini setup
 
-To learn more about Next.js, take a look at the following resources:
+Set `GEMINI_API_KEY` in `.env.local`. `GEMINI_MODEL` can optionally override `gemini-2.0-flash`. The key is only used by server route handlers.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Verification
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `npm run test`
+- `npm run lint`
+- `npm run build`
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Import the repository into Vercel.
+2. Add all environment variables in Project Settings.
+3. Deploy the project.
+4. Configure Supabase authentication redirect URLs for the Vercel domain.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Android PWA
+
+Open the deployed HTTPS URL in Chrome on Android, open the browser menu and choose **Install app** or **Add to Home screen**.
