@@ -1,4 +1,4 @@
-import { GeminiProvider } from "@/lib/ai/provider";
+import { getConfiguredProvider } from "@/lib/ai/runtime";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -19,11 +19,33 @@ const roadmapSchema = z.object({
 export async function POST(request: Request) {
   const parsed = roadmapSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid roadmap input" }, { status: 400 });
+  const { provider, mode } = await getConfiguredProvider();
+  if (!provider) {
+    const { title, targetDeadline, dailyMinutes, daysPerWeek } = parsed.data;
+    return NextResponse.json({
+      source: "rule-based",
+      title,
+      summary: "A balanced plan generated locally from your available time and deadline.",
+      milestones: [
+        { name: "Foundation", sequence: 1, detail: "Build consistency with short, focused sessions." },
+        { name: "Core practice", sequence: 2, detail: "Complete guided exercises and review weak areas." },
+        { name: "Application", sequence: 3, detail: "Use the skill in a practical project." },
+        { name: "Review", sequence: 4, detail: "Assess progress and reserve a final buffer." },
+      ],
+      schedule: { dailyMinutes, daysPerWeek, targetDeadline },
+      notice: mode === "rule" ? "Rule-based roadmap used because AI is disabled." : "Rule-based roadmap used because the selected AI provider is unavailable.",
+    });
+  }
   try {
-    const result = await new GeminiProvider().generateRoadmap(parsed.data);
-    return NextResponse.json(result);
+    return NextResponse.json({ ...(await provider.generateRoadmap(parsed.data) as object), source: "ai" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "AI service unavailable";
-    return NextResponse.json({ error: message }, { status: 503 });
+    return NextResponse.json({
+      source: "rule-based",
+      title: parsed.data.title,
+      summary: "A balanced fallback roadmap generated locally.",
+      schedule: { dailyMinutes: parsed.data.dailyMinutes, daysPerWeek: parsed.data.daysPerWeek, targetDeadline: parsed.data.targetDeadline },
+      notice: `${message} Rule-based planning was used instead.`,
+    }, { status: 200 });
   }
 }

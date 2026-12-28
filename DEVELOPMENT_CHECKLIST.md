@@ -16,3 +16,9 @@
 - [x] Add PWA push subscription backend
 - [ ] Add automated auth and RLS integration tests
 - [ ] Deploy to Vercel and Supabase
+- [x] Add selectable AI provider configuration
+- [x] Add encrypted Gemini BYOK storage
+- [x] Add local AI provider support
+- [x] Add rule-based roadmap and recovery fallbacks
+- [x] Add account data export
+- [x] Document AGPL-3.0 and self-hosting
