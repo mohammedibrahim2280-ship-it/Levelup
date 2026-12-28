@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { LoaderCircle, Zap } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,10 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!isSupabaseConfigured()) {
+      setError("Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local, then restart the app.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -55,6 +59,11 @@ export default function LoginPage() {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f4ff8b] text-[#111318]"><Zap size={19} fill="currentColor" /></span>
           <div><p className="text-xl font-bold">LevelUp</p><p className="text-xs text-[#858c9b]">{mode === "signin" ? "Sign in to continue" : "Create your free account"}</p></div>
         </div>
+        {!isSupabaseConfigured() && (
+          <div className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-3 py-3 text-xs leading-5 text-amber-100">
+            Supabase setup is required for account creation and sign-in. Add <span className="font-mono">NEXT_PUBLIC_SUPABASE_URL</span> and <span className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</span> to <span className="font-mono">.env.local</span>, then restart the server.
+          </div>
+        )}
         <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#171a23] p-1">
           <button type="button" onClick={() => { setMode("signin"); setError(""); }} className={`h-9 rounded-lg text-sm font-semibold transition ${mode === "signin" ? "bg-[#252a35] text-white" : "text-[#858c9b]"}`}>Sign in</button>
           <button type="button" onClick={signUp} className={`h-9 rounded-lg text-sm font-semibold transition ${mode === "signup" ? "bg-[#f4ff8b] text-[#171920]" : "text-[#858c9b]"}`}>Create account</button>
