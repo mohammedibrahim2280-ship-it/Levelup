@@ -11,6 +11,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -18,6 +19,20 @@ export default function LoginPage() {
     setError("");
     try {
       const supabase = createClient();
+      if (mode === "signup") {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        });
+        if (signUpError) throw signUpError;
+        if (data.session) {
+          router.push("/");
+          return;
+        }
+        setError("Account created. Check your email to confirm it before signing in.");
+        return;
+      }
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) throw signInError;
       router.push("/");
@@ -29,22 +44,8 @@ export default function LoginPage() {
   }
 
   async function signUp() {
-    setLoading(true);
+    setMode("signup");
     setError("");
-    try {
-      const supabase = createClient();
-      const { error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-      });
-      if (signUpError) throw signUpError;
-      setError("Check your email to confirm your account.");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not create account");
-    } finally {
-      setLoading(false);
-    }
   }
 
   return (
@@ -52,7 +53,11 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-[22px] border border-white/[0.07] bg-[#11141c] p-6">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f4ff8b] text-[#111318]"><Zap size={19} fill="currentColor" /></span>
-          <div><p className="text-xl font-bold">LevelUp</p><p className="text-xs text-[#858c9b]">Sign in to continue</p></div>
+          <div><p className="text-xl font-bold">LevelUp</p><p className="text-xs text-[#858c9b]">{mode === "signin" ? "Sign in to continue" : "Create your free account"}</p></div>
+        </div>
+        <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#171a23] p-1">
+          <button type="button" onClick={() => { setMode("signin"); setError(""); }} className={`h-9 rounded-lg text-sm font-semibold transition ${mode === "signin" ? "bg-[#252a35] text-white" : "text-[#858c9b]"}`}>Sign in</button>
+          <button type="button" onClick={signUp} className={`h-9 rounded-lg text-sm font-semibold transition ${mode === "signup" ? "bg-[#f4ff8b] text-[#171920]" : "text-[#858c9b]"}`}>Create account</button>
         </div>
         <label className="mt-6 block text-xs text-[#858c9b]">Email
           <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-white/[0.08] bg-[#171a23] px-4 text-sm text-white outline-none focus:border-[#f4ff8b]/50" />
@@ -62,9 +67,8 @@ export default function LoginPage() {
         </label>
         {error && <p className="mt-4 rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-[#c7ccd6]">{error}</p>}
         <button disabled={loading} className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-[#f4ff8b] text-sm font-bold text-[#171920] disabled:opacity-60">
-          {loading && <LoaderCircle className="mr-2 animate-spin" size={16} />}Sign in
+          {loading && <LoaderCircle className="mr-2 animate-spin" size={16} />}<span>{mode === "signin" ? "Sign in" : "Create account"}</span>
         </button>
-        <button type="button" disabled={loading} onClick={signUp} className="mt-3 h-11 w-full rounded-xl border border-white/[0.08] text-sm text-[#adb3bf]">Create account</button>
       </form>
     </main>
   );
